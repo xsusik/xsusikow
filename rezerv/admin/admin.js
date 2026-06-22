@@ -20,6 +20,9 @@
   var dirtyStatus = document.getElementById('dirtyStatus');
   var btnSave = document.getElementById('btnSave');
   var btnUndo = document.getElementById('btnUndo');
+  var btnRandomize = document.getElementById('btnRandomize');
+  var btnProfileMale = document.getElementById('btnProfileMale');
+  var btnProfileFemale = document.getElementById('btnProfileFemale');
   var fullscreenModal = document.getElementById('fullscreenModal');
   var fullscreenFrame = document.getElementById('fullscreenFrame');
   var fullscreenPhone = document.getElementById('fullscreenPhone');
@@ -98,6 +101,114 @@
 
   function setStatus(text) {
     saveStatus.textContent = text;
+  }
+
+  function randomFrom(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function randomDigits(length) {
+    var out = '';
+    while (out.length < length) {
+      out += Math.floor(Math.random() * 10);
+    }
+    return out;
+  }
+
+  function randomBirthDate() {
+    var start = new Date(1965, 0, 1);
+    var end = new Date(2003, 11, 31);
+    var time = start.getTime() + Math.random() * (end.getTime() - start.getTime());
+    var date = new Date(time);
+    var day = String(date.getDate()).padStart(2, '0');
+    var month = String(date.getMonth() + 1).padStart(2, '0');
+    var year = date.getFullYear();
+    return day + '.' + month + '.' + year;
+  }
+
+  function futureDateString() {
+    var now = new Date();
+    var delta = 30 + Math.floor(Math.random() * 365);
+    var date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + delta);
+    var day = String(date.getDate()).padStart(2, '0');
+    var month = String(date.getMonth() + 1).padStart(2, '0');
+    var year = date.getFullYear();
+    return day + '.' + month + '.' + year;
+  }
+
+  function upperCase(text) {
+    return String(text || '').toUpperCase();
+  }
+
+  function titleCase(text) {
+    text = String(text || '');
+    return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+  }
+
+  function setTextField(id, text) {
+    if (!config.elements[id]) config.elements[id] = { text: '', styles: {} };
+    config.elements[id].text = text;
+  }
+
+  function applyProfile(profile) {
+    saveUndoState();
+    var surname = upperCase(profile.surname);
+    var firstName = upperCase(profile.firstName);
+    var patronymic = upperCase(profile.patronymic);
+    var birthDate = profile.birthDate || randomBirthDate();
+    var idNumber = profile.idNumber || randomDigits(10);
+
+    setTextField('rezerv-name-1', surname);
+    setTextField('rezerv-name-2', firstName);
+    setTextField('rezerv-name-3', patronymic);
+    setTextField('rezerv-birth-value', birthDate);
+    setTextField('rezerv-doc-name1', surname);
+    setTextField('rezerv-doc-name2', firstName);
+    setTextField('rezerv-doc-name3', patronymic);
+    setTextField('rezerv-doc-birth', birthDate);
+    setTextField('rezerv-doc-rnokpp', idNumber);
+    setTextField('rezerv-qr-label', 'QR-код дійсний до ' + futureDateString());
+
+    renderAllItems();
+    onConfigChange();
+    persist();
+    showToast(profile.label + ' застосовано');
+  }
+
+  function randomizeData() {
+    saveUndoState();
+    var surnames = ['Мельник', 'Шевченко', 'Коваленко', 'Бондаренко', 'Ткаченко', 'Козак', 'Шаповал', 'Грищук', 'Чумак', 'Гончар'];
+    var firstNames = ['Сергій', 'Олександр', 'Іван', 'Дмитро', 'Максим', 'Андрій', 'Юрій', 'Володимир', 'Микола', 'Петро'];
+    var patronymics = ['Степанович', 'Володимирович', 'Олексійович', 'Петрович', 'Іванович', 'Михайлович', 'Андрійович', 'Юрійович', 'Васильович', 'Віталійович'];
+    var surname = upperCase(randomFrom(surnames));
+    var firstName = upperCase(randomFrom(firstNames));
+    var patronymic = upperCase(randomFrom(patronymics));
+    var birthDate = randomBirthDate();
+    var idNumber = randomDigits(10);
+    var deferralDate = futureDateString();
+
+    function setText(id, text) {
+      if (!config.elements[id]) config.elements[id] = { text: '', styles: {} };
+      config.elements[id].text = text;
+    }
+
+    setText('rezerv-name-1', surname);
+    setText('rezerv-name-2', firstName);
+    setText('rezerv-name-3', patronymic);
+    setText('rezerv-birth-value', birthDate);
+    setText('rezerv-doc-name1', surname);
+    setText('rezerv-doc-name2', firstName);
+    setText('rezerv-doc-name3', patronymic);
+    setText('rezerv-doc-birth', birthDate);
+    setText('rezerv-doc-rnokpp', idNumber);
+    setText('rezerv-deferral-value', 'завершення мобілізації');
+    setText('rezerv-doc-deferral', deferralDate);
+    setText('rezerv-qr-label', 'QR-код дійсний до ' + futureDateString());
+
+    renderAllItems();
+    onConfigChange();
+    persist();
+    showToast('Дані рандомізовано і збережено');
   }
 
   function markSaved() {
@@ -565,6 +676,23 @@
     document.getElementById('btnResetAll').addEventListener('click', function () {
       saveUndoState();
       resetAll();
+    });
+    if (btnRandomize) btnRandomize.addEventListener('click', randomizeData);
+    if (btnProfileMale) btnProfileMale.addEventListener('click', function () {
+      applyProfile({
+        label: 'Чоловічий профіль',
+        surname: 'Мельник',
+        firstName: 'Сергій',
+        patronymic: 'Степанович',
+      });
+    });
+    if (btnProfileFemale) btnProfileFemale.addEventListener('click', function () {
+      applyProfile({
+        label: 'Жіночий профіль',
+        surname: 'Коваленко',
+        firstName: 'Оксана',
+        patronymic: 'Петрівна',
+      });
     });
     document.getElementById('btnReloadPreview').addEventListener('click', loadPreview);
     document.getElementById('btnFullscreen').addEventListener('click', openFullscreen);

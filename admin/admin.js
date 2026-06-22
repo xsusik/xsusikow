@@ -19,6 +19,7 @@
   var previewLabel = document.getElementById('previewLabel');
   var dirtyStatus = document.getElementById('dirtyStatus');
   var btnSave = document.getElementById('btnSave');
+  var btnRandomize = document.getElementById('btnRandomize');
   var fullscreenModal = document.getElementById('fullscreenModal');
   var fullscreenFrame = document.getElementById('fullscreenFrame');
   var fullscreenPhone = document.getElementById('fullscreenPhone');
@@ -102,6 +103,110 @@
     updateDirtyUI();
     updateJsonPreview();
     schedulePreview();
+  }
+
+  function randomFrom(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function randomDigits(length) {
+    var out = '';
+    while (out.length < length) {
+      out += Math.floor(Math.random() * 10);
+    }
+    return out;
+  }
+
+  function randomBirthDate() {
+    var start = new Date(1965, 0, 1);
+    var end = new Date(2003, 11, 31);
+    var time = start.getTime() + Math.random() * (end.getTime() - start.getTime());
+    var date = new Date(time);
+    var day = String(date.getDate()).padStart(2, '0');
+    var month = String(date.getMonth() + 1).padStart(2, '0');
+    var year = date.getFullYear();
+    return day + '.' + month + '.' + year;
+  }
+
+  function upperCase(text) {
+    return String(text || '').toUpperCase();
+  }
+
+  function titleCase(text) {
+    text = String(text || '');
+    return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+  }
+
+  function setTextField(id, text) {
+    if (!config.elements[id]) config.elements[id] = { text: '', styles: {} };
+    config.elements[id].text = text;
+  }
+
+  function applyProfile(profile) {
+    saveUndoState();
+    var surname = upperCase(profile.surname);
+    var firstName = upperCase(profile.firstName);
+    var patronymic = upperCase(profile.patronymic);
+    var birthDate = profile.birthDate || randomBirthDate();
+    var idNumber = profile.idNumber || randomDigits(10);
+    var taxNumber = profile.taxNumber || randomDigits(10);
+
+    setTextField('edoc-name-1', surname);
+    setTextField('edoc-name-2', firstName);
+    setTextField('edoc-name-3', patronymic);
+    setTextField('tax-name-1', titleCase(surname));
+    setTextField('tax-name-2', titleCase(firstName));
+    setTextField('tax-name-3', titleCase(patronymic));
+    setTextField('edoc-birth-value', birthDate);
+    setTextField('tax-birth-value', birthDate);
+    setTextField('edoc-rnokpp-value', idNumber);
+    setTextField('tax-id-num', taxNumber);
+    setTextField('info-name', upperCase(surname + ' ' + firstName + '\n' + patronymic));
+    setTextField('info-name-latin', titleCase(surname) + ' ' + titleCase(firstName));
+    setTextField('info-birth-value', birthDate);
+    setTextField('info-rnokpp-value', idNumber);
+
+    renderAllItems();
+    onConfigChange();
+    persist();
+    showToast(profile.label + ' застосовано');
+  }
+
+  function randomizeData() {
+    var surnames = ['Гера', 'Мельник', 'Шевченко', 'Коваленко', 'Бондаренко', 'Ткаченко', 'Козак', 'Шаповал', 'Грищук', 'Чумак'];
+    var firstNames = ['Сергій', 'Олександр', 'Іван', 'Дмитро', 'Максим', 'Андрій', 'Юрій', 'Володимир', 'Микола', 'Петро'];
+    var patronymics = ['Степанович', 'Володимирович', 'Олексійович', 'Петрович', 'Іванович', 'Михайлович', 'Андрійович', 'Юрійович', 'Васильович', 'Віталійович'];
+    var surname = upperCase(randomFrom(surnames));
+    var firstName = upperCase(randomFrom(firstNames));
+    var patronymic = upperCase(randomFrom(patronymics));
+    var birthDate = randomBirthDate();
+    var idNumber = randomDigits(10);
+    var taxNumber = randomDigits(10);
+
+    var setText = function (id, text) {
+      if (!config.elements[id]) config.elements[id] = { text: '', styles: {} };
+      config.elements[id].text = text;
+    };
+
+    setText('edoc-name-1', surname);
+    setText('edoc-name-2', firstName);
+    setText('edoc-name-3', patronymic);
+    setText('tax-name-1', titleCase(surname));
+    setText('tax-name-2', titleCase(firstName));
+    setText('tax-name-3', titleCase(patronymic));
+    setText('edoc-birth-value', birthDate);
+    setText('tax-birth-value', birthDate);
+    setText('edoc-rnokpp-value', idNumber);
+    setText('tax-id-num', taxNumber);
+    setText('info-name', upperCase(surname + ' ' + firstName + '\n' + patronymic));
+    setText('info-name-latin', titleCase(surname) + ' ' + titleCase(firstName));
+    setText('info-birth-value', birthDate);
+    setText('info-rnokpp-value', idNumber);
+
+    renderAllItems();
+    onConfigChange();
+    persist();
+    showToast('Дані рандомізовано і збережено');
   }
 
   function getPageMeta(pageId) {
@@ -479,6 +584,23 @@
 
     document.getElementById('btnResetPage').addEventListener('click', resetPage);
     document.getElementById('btnResetAll').addEventListener('click', resetAll);
+    if (btnRandomize) btnRandomize.addEventListener('click', randomizeData);
+    if (btnProfileMale) btnProfileMale.addEventListener('click', function () {
+      applyProfile({
+        label: 'Чоловічий профіль',
+        surname: 'Мельник',
+        firstName: 'Сергій',
+        patronymic: 'Степанович',
+      });
+    });
+    if (btnProfileFemale) btnProfileFemale.addEventListener('click', function () {
+      applyProfile({
+        label: 'Жіночий профіль',
+        surname: 'Коваленко',
+        firstName: 'Оксана',
+        patronymic: 'Петрівна',
+      });
+    });
     document.getElementById('btnReloadPreview').addEventListener('click', loadPreview);
     document.getElementById('btnFullscreen').addEventListener('click', openFullscreen);
     document.getElementById('btnCloseFullscreen').addEventListener('click', closeFullscreen);
